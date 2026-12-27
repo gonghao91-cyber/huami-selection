@@ -437,3 +437,13 @@ video::cue{background:rgba(9,20,14,.8);color:white}
  .hero-foot{justify-content:flex-end}
  #home.hero .hero-text .watch.btn{right:auto}
 }
+
+/* Keep the film title in two lines beside the moon on narrow displays. */
+html[lang=en] .hero h1 { font-size:clamp(2.15rem,5.95vw,8rem); white-space:nowrap }
+@media(max-aspect-ratio:9/8) and (min-height:490px) {
+ html[lang=en] .hero h1 { font-size:min(11.75vw,5.3svh,4.6rem) }
+ .hero .overline { letter-spacing:.15em }
+}
+@media(max-height:555px) and (min-aspect-ratio:9/8) {
+ html[lang=en] .hero h1 {font-size:min(6.15vw,2.8rem)}
+}

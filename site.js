@@ -2,7 +2,7 @@
 'use strict';
 const $=(q,el=document)=>el.querySelector(q), all=(q,el=document)=>[...el.querySelectorAll(q)];
 const html=document.documentElement, en=html.lang==='en', t=(a,b)=>en?b:a;
-const {list,cc,icons}=JSON.parse($('#embedded').textContent);
+const {list,icons}=JSON.parse($('#embedded').textContent);
 const byId=id=>list.find(p=>p.id===id),url=file=>(window.HMassets||{})[file]||file;
 const media=name=>url('assets/media/'+name),email='contact@huashiyun.com',key='huami.selection.v1';
 const ask=$('#sheet'), slot=$('#slot'),video=$('#movie video'),film=$('#movie'),song=$('#soundtrack'),music=$('.sound'),header=$('#mast'),menu=$('.hamburger'),navigation=$('#navigation'),message=$('#toast');
@@ -105,23 +105,39 @@ function soundState(){
 }
 song.addEventListener('play',soundState);song.addEventListener('pause',soundState);
 music.onclick=()=>{if(!song.paused)return song.pause();if(!song.src)song.src=media('score.m4a');song.play().catch(()=>announce(t('音乐未能播放，请重试','Unable to play music. Try again.')))};
-let tracks;
-function showFilm(){
- fold(false);returnSound=!song.paused;song.pause();
- const source=matchMedia('(orientation:portrait)').matches?'portrait.mp4':'film.mp4';
- if(video.dataset.source!==source){video.dataset.source=source;video.src=media(source)}
- if(!tracks&&video.addTextTrack&&window.VTTCue){
-   tracks=['zh','en'].map((lang,i)=>{
-     let track=video.addTextTrack('subtitles',i?'English':'简体中文',lang);
-     track.mode='hidden';
-     cc.forEach(([start,end,...lines])=>track.addCue(new VTTCue(start,end,lines[i])));
-     track.mode=(en&&i)?'showing':'disabled';return track
-   })
- }
- $('p',film).hidden=true;film.showModal();video.currentTime=0;
- video.play().catch(()=>{if(video.error){$('p',film).hidden=false;$('p',film).textContent=t('无法播放影片，请关闭后重试。','The video could not start. Please close and try again.')}})
+// The full film is localized in each document. Captions are part of the picture.
+const filmStatus=$('p',film);
+function showFilm(autoplay=true){
+ if(film.open)return;
+ fold(false);
+ returnSound=!song.paused;
+ song.pause();
+ filmStatus.hidden=true;
+ video.poster=url(video.dataset.poster);
+ if(!video.hasAttribute('src') || video.error)video.src=url(video.dataset.src);
+ film.showModal();
+ video.currentTime=0;
+ if(autoplay)video.play().catch(()=>{ /* Native controls remain available if autoplay is restricted. */ });
 }
-film.onclose=()=>{video.pause();if(returnSound)song.play().catch(soundState);returnSound=false};
+video.addEventListener('error',()=>{
+ if(!film.open)return;
+ const link=document.createElement('a');
+ link.href=url(video.dataset.src);
+ link.textContent=t('直接打开影片','Open the film directly');
+ link.style.textDecoration='underline';
+ filmStatus.replaceChildren(link);
+ filmStatus.hidden=false;
+});
+film.onclose=()=>{
+ video.pause();
+ if(location.hash==='#film')history.replaceState(null,'',location.pathname+location.search);
+ if(returnSound)song.play().catch(soundState);
+ returnSound=false;
+};
+function openFilmLink(){
+ if(location.hash==='#film')showFilm(false);
+}
+window.addEventListener('hashchange',openFilmLink);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){song.pause();video.pause()}});
 function show(name,markup){
  fold(false);view=name;slot.innerHTML=markup;
@@ -219,5 +235,5 @@ document.addEventListener('click',e=>{
  }
 });
 if(new URL(location.href).searchParams.get('region')==='world')choose('world');
-update();window.addEventListener('load',later)
+update();openFilmLink();window.addEventListener('load',later)
 })();
