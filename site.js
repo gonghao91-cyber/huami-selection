@@ -51,15 +51,9 @@ for(const [hash,target] of [['#collection','#goods'],['#standards','#standard'],
 // Play only the visible composition, with portrait framing selected before loading.
 {
  const portrait=matchMedia('(max-aspect-ratio: 9/8) and (min-height: 490px)');
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const bird=$('#goldenFlight'), control=$('.flight'), home=$('#home');
- let allow=!reduced.matches, shown=home.getBoundingClientRect().bottom>0, revision=0;
- const label=()=>{
-  const playing=!bird.paused;
-  const name=playing?t('暂停凤凰与云海动画','Pause phoenix animation'):t('播放凤凰与云海动画','Play phoenix animation');
-  control.classList.toggle('playing',playing);
-  control.setAttribute('aria-label',name);control.title=name;
- };
+
+ const bird=$('#goldenFlight');
+ let allow=html.dataset.art==='on', shown=home.getBoundingClientRect().bottom>0, revision=0;
  function sync(){
   const attempt=++revision;
   const name=portrait.matches?'gold-moon-mobile.mp4':'gold-moon.mp4';
@@ -68,20 +62,22 @@ for(const [hash,target] of [['#collection','#goods'],['#standards','#standard'],
    if(bird.hasAttribute('src')){bird.removeAttribute('src');bird.load()}
    delete bird.dataset.file;
   }
-  if(!allow||!shown||document.hidden||home.dataset.scene!=="moon"||film.open||lesson.open||ask.open){bird.pause();label();return}
+  if(!allow||!shown||document.hidden||html.classList.contains("menu-on")||home.dataset.scene!=="moon"||film.open||lesson.open||ask.open){bird.pause();return}
   if(!bird.dataset.file){
    bird.muted=true;bird.dataset.file=name;bird.src=media(name);
   }
-  bird.play().catch(()=>{if(attempt===revision){allow=false;label()}});
+  bird.play().catch(()=>{if(attempt===revision){allow=false}});
  }
- bird.addEventListener('playing',()=>{bird.classList.add('in-flight');label()});
- bird.addEventListener('pause',label);
- bird.addEventListener('error',()=>{bird.classList.remove('in-flight');allow=false;label()});
- control.addEventListener('click',()=>{allow=bird.paused;sync()});
- reduced.addEventListener('change',()=>{allow=!reduced.matches;sync()});
+ bird.addEventListener('playing',()=>{bird.classList.add('in-flight')});
+
+ bird.addEventListener('error',()=>{bird.classList.remove('in-flight');allow=false});
+
+
+ document.addEventListener('huami:art',()=>{allow=html.dataset.art==='on';sync()});
  portrait.addEventListener('change',sync);
  document.addEventListener('visibilitychange',sync);
  const dialogs=new MutationObserver(sync);
+ dialogs.observe(menu,{attributes:true,attributeFilter:['aria-expanded']});
  for(const dialog of [film,ask,lesson])dialogs.observe(dialog,{attributes:true,attributeFilter:['open']});
  if('IntersectionObserver' in window)new IntersectionObserver(entries=>{
   const next=entries[entries.length-1].isIntersecting;
@@ -91,7 +87,7 @@ for(const [hash,target] of [['#collection','#goods'],['#standards','#standard'],
  const moon=name==='moon';
  home.dataset.scene=moon?'moon':'dawn';
  all('[data-scene-choice]').forEach(b=>b.setAttribute('aria-pressed',String(name===b.dataset.sceneChoice)));
- control.hidden=!moon;
+
  $('.morning').setAttribute('aria-hidden',String(moon));
  if(moon&&!$('picture.evening')){
    bird.insertAdjacentHTML('beforebegin','<picture class="evening" aria-hidden="true"><source media="(max-aspect-ratio: 9/8) and (min-height: 490px)" srcset="'+media('gold-moon-mobile.webp')+'"><img src="'+media('gold-moon.webp')+'" alt=""></picture>');
@@ -210,10 +206,10 @@ function item(id){
  if(!p)return;
  if(view==='search'||view==='saved')cameFrom=view;
  const back=cameFrom?'<button class="back" data-back>'+ (cameFrom==='search'?t('返回搜索结果','Back to results'):t('返回我的收藏','Back to saved items'))+'</button>':'';
- show('detail',`<div class="detail"><img class="portrait" alt="${p.name}" src="${url(p.im)}"><div class="panel">${back}<div class="kicker">${p.place}</div><h2 id="sheet-name">${p.name}</h2><p class="lead">${p.lead}</p><p>${p.note}</p><p>${p.look}</p><div class="sheet-tools"><button class="action" data-inquire="${id}">${t('咨询合作','Enquire')}</button><button class="action ghost" data-save="${p.id}">${icons.saved}<span></span></button></div></div></div>`)
+ show('detail',`<div class="detail"><div class="portrait"><img alt="${p.name}" src="${url(p.im)}"></div><div class="panel">${back}<div class="kicker">${p.place}</div><h2 id="sheet-name">${p.name}</h2><p class="lead">${p.lead}</p><p>${p.note}</p><p>${p.look}</p><div class="sheet-tools"><button class="action" data-inquire="${id}">${t('咨询合作','Enquire')}</button><button class="action ghost" data-save="${p.id}">${icons.saved}<span></span></button></div></div></div>`)
 }
 function rows(items){
- return items.map(p=>`<div class="row"><button data-product="${p.id}"><img width="76" height="76" alt="" src="${url(p.im)}"><span><strong>${p.name}</strong><small>${p.place}</small></span></button><button class="icon" data-save="${p.id}" aria-label="${labelSave(p.id)}">${icons.saved}</button></div>`).join('')
+ return items.map(p=>`<div class="row"><button data-product="${p.id}"><span class="art-thumb"><img width="76" height="76" alt="" src="${url(p.im)}"></span><span><strong>${p.name}</strong><small>${p.place}</small></span></button><button class="icon" data-save="${p.id}" aria-label="${labelSave(p.id)}">${icons.saved}</button></div>`).join('')
 }
 function savedView(){
  const items=[...saved].map(byId);
@@ -276,7 +272,7 @@ document.addEventListener('click',e=>{
  const opt=b.dataset;
  if(b.hasAttribute('data-lang')){
  const cur=sections.filter(s=>s.getBoundingClientRect().top<innerHeight*.39).at(-1)?.id;
- const a=new URL(b.href);a.hash=cur||'home';
+ const a=new URL(b.href);a.searchParams.set('v','motion1229f');a.hash=cur||'home';
  if(home.dataset.scene==='moon')a.searchParams.set('scene','moon');
  if($('[data-topic="1"]').getAttribute('aria-pressed')==='true')a.searchParams.set('topic','beef');
  if($('[data-method=pitcher]').getAttribute('aria-pressed')==='true')a.searchParams.set('method','pitcher');

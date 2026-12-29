@@ -405,10 +405,6 @@ html[lang=en] #home h1{font-size:min(6.4vw,10.8svh,125px);letter-spacing:-.044em
 .hero-foot .sound{letter-spacing:.08em}
 .hero .levels{transform:scale(.87)}
 .ambient{display:flex;align-items:center;gap:clamp(12px,1.6vw,26px)}
-.ambient .flight{display:grid;place-items:center;width:44px;height:44px;position:relative}
-.ambient .flight[hidden],.flight.playing .triangle,.flight:not(.playing) .bars{display:none}
-.flight:after{content:'';position:absolute;inset:4px;border-radius:50%;border:1px solid #fff9ed9c}
-.flight:hover:after{background:#fff3e820}
 #home .phoenix{opacity:0}
 
 section.spread{display:flex;align-items:center;min-height:100svh;padding:clamp(86px,10svh,130px) 0}
@@ -606,3 +602,43 @@ details[open] summary i:after{transform:none}
 @media(max-width:1023px){.bar .tools .hamburger{margin-right:0}.bar .tools{margin-right:0}}
 @media(max-width:374px){.bar .tools a.language{margin-left:0}.bar .tools{gap:0}}
 @media(max-width:680px){.split .reading h2{font-size:clamp(1.55rem,7.3vw,2.5rem)}}
+
+/* The photograph is always kept underneath its silent shot or transparent drawing. */
+.living-layer,.living-clip{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
+.living-clip{object-fit:cover;object-position:50% 50%;opacity:0;transition:opacity .55s ease-out}
+.living-clip[data-shot=leaf]{object-position:41% center}
+.living-clip.show-shot{opacity:1}
+img[hidden]+.living-clip,#home[data-scene=moon] .living-layer{visibility:hidden}
+.people,.cup-gift,.stories:not(.is-live) .mo-pc__visual,.art-thumb{position:relative}
+.art-thumb{display:block;flex:none;overflow:hidden}
+.detail .portrait{overflow:hidden}
+.detail .portrait>img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:680px){.detail .portrait{position:relative;top:auto}}
+.piece:hover img,.split .photo:hover img{transform:none}
+#motion-toggle{flex:none}
+#motion-toggle svg{width:22px;height:22px}
+#motion-toggle[aria-pressed=true] .art-play,#motion-toggle[aria-pressed=false] .art-pause{display:none}
+@media(min-width:1024px) and (max-width:1439px){
+ .bar nav{gap:1.62vw}html[lang=en] .bar nav{gap:1.3vw}
+ .bar .language{margin-left:4px;padding-left:14px}
+}
+@media(max-width:480px){
+ .bar .logo{width:clamp(98px,29vw,137px)}
+ .bar .tools .language{padding-left:0;margin-left:0}
+ .bar .language:before{display:none}
+ .nav .bar .tools a,.nav .bar .tools .icon{min-width:min(11vw,44px)}
+ .bar .tools{gap:0}
+}
+@media(max-width:354px){
+ .nav .bar.wrap{width:calc(100% - 24px)}
+ .bar .logo{width:28vw}
+ .nav .bar .tools a,.nav .bar .tools .icon{min-width:12vw}
+}
+@media(prefers-reduced-motion:reduce){.living-clip{transition:none}}
+@media print{.living-clip,.living-layer,#motion-toggle{display:none}}
+.contact .invitation .cup-gift{align-self:center}
+.contact .invitation .cup-gift img{width:100%;height:auto;aspect-ratio:1.68;max-height:none;object-fit:cover}
+.people{align-self:center}
+@media(max-width:680px){.people img{height:auto;aspect-ratio:1.35;object-fit:cover}}
+.series .supper img{object-position:60% 50%}
+.series:has([data-topic="1"][aria-pressed=true]) .supper img{object-position:3% 50%}
