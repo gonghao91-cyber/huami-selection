@@ -642,3 +642,37 @@ img[hidden]+.living-clip,#home[data-scene=moon] .living-layer{visibility:hidden}
 @media(max-width:680px){.people img{height:auto;aspect-ratio:1.35;object-fit:cover}}
 .series .supper img{object-position:60% 50%}
 .series:has([data-topic="1"][aria-pressed=true]) .supper img{object-position:3% 50%}
+
+/* A World in a Glass / the first Swiss field note */
+.km-feature{--spruce:#123c35;--linen:#f5eddd;margin:0 0 clamp(26px,4.3vw,76px);scroll-margin-top:17px}
+.km-split{display:grid;grid-template-columns:1.08fr 1fr;background:var(--spruce);color:#fffaf0}
+.km-view{position:relative;overflow:hidden;min-height:clamp(430px,38vw,732px);background:#264d40}
+.km-view>svg{position:absolute;inset:0;width:100%;height:100%}
+html[data-art=off] .km-view *, .km-hold .km-view *{animation-play-state:paused!important}
+.km-copy{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(30px,4.1vw,76px)}
+.km-over{display:flex;gap:12px;align-items:center;font:500 .9rem/1.5 Georgia,serif;letter-spacing:.18em;color:#efcd95}
+.km-over span{display:inline-block;width:34px;height:1px;background:currentColor}
+:lang(en) .km-over{font-size:.83rem;letter-spacing:.11em;text-transform:uppercase}
+#km-title{font-family:var(--serif);font-size:clamp(2.15rem,3.85vw,4.4rem);line-height:1.13;margin:clamp(15px,1.55vw,28px) 0 .35em;text-wrap:balance}
+.km-origin{font-family:var(--serif);color:#e4cda7;font-size:clamp(1.03rem,1.34vw,1.48rem)}
+.km-intro{margin:1.26em 0;font-size:clamp(1rem,1.19vw,1.23rem);line-height:1.85;max-width:34em}
+.km-switch{display:flex;align-items:center;gap:1.3em;color:#fff7dc;min-height:48px;border-bottom:1px solid #dfc899;scroll-margin-top:14px;text-align:left}
+.km-switch svg{transition:transform .3s;flex:none}
+.km-switch[aria-expanded=true] svg{transform:rotate(180deg)}
+.km-switch:hover{color:#f5d89e}
+.km-switch:focus-visible{outline-color:#fff3df}
+.km-terms{font-size:.85rem;color:#d2e0d8;line-height:1.7;margin-top:1.65em}
+#km-body{padding:clamp(30px,4vw,70px) 0;border-bottom:1px solid var(--line)}
+.km-editorial{max-width:60em}
+.km-editorial h4{font:500 clamp(1.5rem,2.1vw,2.6rem)/1.35 var(--serif);margin-bottom:.47em}
+#km-body p,#km-body dd{line-height:1.8;color:#405b51}
+#km-body dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3.4vw;border-block:1px solid var(--line);padding:30px 0;margin:32px 0}
+#km-body dt{font:500 1.6rem/1.5 var(--serif);margin-bottom:10px}
+#km-body dt span{font:italic 1rem Georgia;color:var(--p-accent);margin-right:12px}
+.km-source{display:grid;grid-template-columns:1fr .82fr;gap:7vw}
+.km-source>div+div{font-size:.9rem;line-height:1.8}
+.km-source a{display:inline-flex;align-items:center;color:#923a22;min-height:44px;text-decoration:underline;text-underline-offset:.34em}
+.km-source strong{display:block;font-size:1.13em;margin-bottom:6px}
+.km-found{border-left:2px solid #b28953;padding-left:14px}
+@media (max-width:960px){.km-split{grid-template-columns:1fr 1.17fr}.km-copy{padding:28px}.km-view{min-height:385px}}
+@media (max-width:750px){.km-split,.km-source,#km-body dl{grid-template-columns:1fr}.km-view{aspect-ratio:1.48;min-height:0}.km-copy{padding:clamp(19px,6.2vw,34px)}.km-source,#km-body dl{gap:22px}#km-title{font-size:clamp(1.76rem,7.4vw,2.5rem)}.km-intro{margin:.85em 0}.km-switch{font-size:.94rem;gap:.6em}.km-terms{margin-top:1.25em}.km-over{font-size:.78rem}#km-body dl{margin:22px 0;padding:22px 0}.km-feature{scroll-margin-top:9px}}

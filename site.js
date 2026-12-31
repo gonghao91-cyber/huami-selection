@@ -148,6 +148,10 @@ function toggle(id){
  announce(is?t('已移出收藏','Removed from saved items'):ok?t('已加入收藏','Saved on this device'):t('已收藏，仅本次浏览可用','Saved for this visit'))
 }
 function choose(v){
+ if(v!=='world'){
+  setJournal(false);
+  if(location.hash==='#kubler'){try{const u=new URL(location.href);u.hash='goods';u.searchParams.set('region','china');history.replaceState(null,'',u)}catch{}}
+ }
  all('[data-market]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.market===v)));
  all('[data-group]').forEach(a=>a.hidden=a.dataset.group!==v)
 }
@@ -218,7 +222,9 @@ function savedView(){
 function results(){
  const q=query.trim().toLowerCase().split(/\s+/);
  const matches=list.filter(p=>q.every(s=>[p.name,p.kind,p.keys,p.place,p.lead,p.market].join(' ').toLowerCase().includes(s)));
- $('.results',slot).innerHTML=matches.length?rows(matches):'<p>'+t('没有找到相符的好物，试试“茶”或“丝绸”。','No matches. Try “tea” or “silk”.')+'</p>';update()
+ const hasJournal=q.some(Boolean)&&q.every(s=>'瑞士 塔威河谷 塔维河谷 古博乐 苦艾酒 黑薄荷 一杯世界 absinthe kübler kubler kuebler blackmint switzerland swiss val-de-travers'.includes(s));
+ const journalResult=hasJournal?'<div class="row"><button class="km-found" type="button" data-jura><span><strong>'+t('古博乐苦艾酒','Kübler Absinthe')+'</strong><small>'+t('瑞士 · 一杯世界 · 仅限成年人','Switzerland · A World in a Glass · Adults only')+'</small></span></button></div>':'';
+ $('.results',slot).innerHTML=(matches.length||hasJournal)?journalResult+rows(matches):'<p>'+t('没有找到相符的好物，试试“茶”或“丝绸”。','No matches. Try “tea” or “silk”.')+'</p>';update()
 }
 function search(){
  show('search',`<div class="panel"><h2 id="sheet-name">${t('搜索好物','Search the collection')}</h2><input type="search" aria-label="${t('搜索好物','Search by name or origin')}" placeholder="${t('输入名称、产地或材质','Name, origin or material')}" autocomplete="off" value="${safe(query)}"><div class="shelf">${(en?['Tea','Porcelain','Silk','Bordeaux']:['武夷山','青花瓷','香云纱','波尔多']).map(x=>'<button data-key="'+x+'">'+x+'</button>').join('')}</div><div class="results" aria-live="polite"></div></div>`);
@@ -272,7 +278,8 @@ document.addEventListener('click',e=>{
  const opt=b.dataset;
  if(b.hasAttribute('data-lang')){
  const cur=sections.filter(s=>s.getBoundingClientRect().top<innerHeight*.39).at(-1)?.id;
- const a=new URL(b.href);a.searchParams.set('v','motion1229f');a.hash=cur||'home';
+ const a=new URL(b.href);a.searchParams.set('v','jura1231');a.hash=cur||'home';
+ const box=feature.getBoundingClientRect();if(!feature.hidden&&box.top<innerHeight*.46&&box.bottom>innerHeight*.29)a.hash='kubler';
  if(home.dataset.scene==='moon')a.searchParams.set('scene','moon');
  if($('[data-topic="1"]').getAttribute('aria-pressed')==='true')a.searchParams.set('topic','beef');
  if($('[data-method=pitcher]').getAttribute('aria-pressed')==='true')a.searchParams.set('method','pitcher');
@@ -290,6 +297,7 @@ document.addEventListener('click',e=>{
  if('demo' in opt)return openGuide();
  if(opt.route)return contact([],opt.route);
  if('film' in opt)return showFilm();
+ if('jura' in opt){if(ask.open)ask.close();visitJournal(true);return}
  if(opt.market)return choose(opt.market);
  if(opt.panel)return panel(opt.panel);
  if(opt.save)return toggle(opt.save);
@@ -303,6 +311,42 @@ document.addEventListener('click',e=>{
   scrollTo({top:sec.offsetTop+height*((Number(opt.chapter)+.5)/3),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
  }
 });
+// A field note, separate from items used in the order enquiry form.
+const feature=$('#kubler'),journalBody=$('#km-body'),journalButton=$('.km-switch');
+function setJournal(open){
+ journalBody.hidden=!open;
+ journalButton.setAttribute('aria-expanded',String(open));
+ $('span',journalButton).textContent=open?journalButton.dataset.less:journalButton.dataset.more;
+}
+function visitJournal(focus=false){
+ choose('world');
+ if(focus){
+  const u=new URL(location.href);u.searchParams.set('region','world');u.hash='kubler';
+  try{history.replaceState(null,'',u)}catch{}
+ }
+ feature.scrollIntoView({block:'start',behavior:'instant'});
+ if(focus)journalButton.focus({preventScroll:true})
+}
+journalButton.onclick=()=>{
+ setJournal(journalBody.hidden);
+ if(!journalBody.hidden) {
+   const box=journalButton.getBoundingClientRect();
+   if(box.top>innerHeight*.35)journalButton.scrollIntoView({block:'start',behavior:html.dataset.art==='off'?'instant':'smooth'})
+ }
+};
+let visible=false;
+function syncField(){
+ feature.classList.toggle('km-hold',!visible||document.hidden||feature.hidden||html.dataset.art!=='on'||!!document.querySelector('dialog[open]')||html.classList.contains('menu-on'))
+}
+const watcher=new MutationObserver(syncField);
+for(const d of [ask,lesson,film,feature,html])watcher.observe(d,{attributes:true,attributeFilter:d===html?['class','data-art']:['open','hidden']});
+new IntersectionObserver(entries=>{visible=entries[entries.length-1].isIntersecting;syncField()}).observe($('.km-view'));
+document.addEventListener('visibilitychange',syncField);
+const restoreField=()=>{if(location.hash==='#kubler')visitJournal()};
+if(location.hash==='#kubler')choose('world');
+window.addEventListener('load',restoreField);
+window.addEventListener('hashchange',restoreField);
+
 const args=new URL(location.href).searchParams;
 if(args.get('method')==='pitcher')activate($('[data-method=pitcher]'),'[data-method]');
 if(args.get('topic')==='beef')activate($('[data-topic="1"]'),'[data-topic]');
