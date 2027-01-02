@@ -85,17 +85,22 @@ for(const [hash,target] of [['#collection','#goods'],['#standards','#standard'],
  }).observe(home);
  const setScene=(name)=>{
  const moon=name==='moon';
- home.dataset.scene=moon?'moon':'dawn';
+ home.dataset.scene=name;
  all('[data-scene-choice]').forEach(b=>b.setAttribute('aria-pressed',String(name===b.dataset.sceneChoice)));
 
- $('.morning').setAttribute('aria-hidden',String(moon));
+ $('.morning').setAttribute('aria-hidden',String(name!=='dawn'));
+ $('.alpine').setAttribute('aria-hidden',String(name!=='alps'));
  if(moon&&!$('picture.evening')){
    bird.insertAdjacentHTML('beforebegin','<picture class="evening" aria-hidden="true"><source media="(max-aspect-ratio: 9/8) and (min-height: 490px)" srcset="'+media('gold-moon-mobile.webp')+'"><img src="'+media('gold-moon.webp')+'" alt=""></picture>');
  }
  sync();
 };
-all('[data-scene-choice]').forEach(b=>b.addEventListener('click',()=>setScene(b.dataset.sceneChoice)));
-setScene(new URL(location.href).searchParams.get('scene')==='moon'?'moon':'dawn');
+all('[data-scene-choice]').forEach(b=>b.addEventListener('click',()=>{
+ setScene(b.dataset.sceneChoice);
+ try{const u=new URL(location.href);u.searchParams.set('scene',home.dataset.scene);history.replaceState(null,'',u)}catch{}
+}));
+const selectedScene=new URL(location.href).searchParams.get('scene');
+setScene(['moon','dawn'].includes(selectedScene)?selectedScene:'alps');
 
 }
 
@@ -125,7 +130,8 @@ const navlinks=all('a',navigation),sections=all('main>section,footer#contact');
 function sync(){
  header.classList.toggle('opaque',scrollY>38);
  const current=sections.filter(s=>s.getBoundingClientRect().top<innerHeight*.39).at(-1)||sections[0];
- for(const a of navlinks){if(a.hash==='#'+(current.id==='journal'?'goods':current.id))a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')}
+ const active=({standard:'china',tea:'china',series:'goods',journal:'goods'})[current.id]||current.id;
+ for(const a of navlinks){if(a.hash==='#'+active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')}
 }
 let ticking=false;
 function later(){if(!ticking){ticking=true;requestAnimationFrame(()=>{sync();ticking=false})}}
@@ -205,12 +211,90 @@ for(const d of [ask,film]){
  $('[data-close]',d).onclick=()=>d.close();
  d.addEventListener('click',e=>{if(e.target===d&&d===ask){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}})
 }
+// Swiss reading paths use the same stable URLs in the two languages.
+const principles=all('[data-principle]');
+function showPrinciple(name, remember=false){
+ if(!principles.some(b=>b.dataset.principle===name))return;
+ for(const b of principles){
+  const on=b.dataset.principle===name;
+  b.setAttribute('aria-pressed',String(on));
+  document.getElementById(b.getAttribute('aria-controls')).hidden=!on;
+ }
+ for (const img of all('[data-swiss-pic]'))img.hidden=img.dataset.swissPic!==name;
+ if(remember)try{
+  const u=new URL(location.href);u.searchParams.set('life',name);u.hash='swiss';history.replaceState(null,'',u)
+ }catch{}
+}
+for(const b of principles)b.onclick=()=>showPrinciple(b.dataset.principle,true);
+showPrinciple(new URL(location.href).searchParams.get('life')||'origin');
+const interests=[
+ ['tea',t('武夷岩茶','Wuyi oolong')],
+ ['porcelain',t('景德镇青花瓷','Jingdezhen porcelain')],
+ ['gift',t('双人茶礼','Tea for two')]
+];
+const enquiry={};
+function buyer(kind){
+ const fields=[
+ ['market',t('目的地国家或地区','Destination market'),t('例如，瑞士','Country or region')],
+ ['channel',t('销售渠道或用途','Channel or occasion'),t('茶店、零售、企业礼赠等','Retail, tea shop or corporate gift')],
+ ['volume',t('意向数量及单位','Quantity and unit'),t('茶叶克数、杯数或礼盒数','Weight, cups or sets')],
+ ['price',t('目标零售价及币种','Target retail price and currency'),t('选填','Optional')],
+ ['notes',t('规格、交期或所需文件','Preferences, timing or documents'),t('还想了解哪些细节？','What else would you like to know?')]];
+ let options=enquiry.options||[];
+ if(kind!=='any')options=[kind];
+ show('buyer',`<div class="panel buyers"><div class="kicker">${t('Trade enquiry','海外采购')}</div><h2 id="sheet-name">${t('海外茶瓷采购','International sourcing')}</h2>
+ <p>${t('填写你感兴趣的品类与需求，生成邮件草稿。现阶段仅交流选品意向。','Choose the products you are considering and prepare an email. This is an enquiry only.')}</p>
+ <fieldset><legend>${t('感兴趣的品类，可多选','Products of interest')}</legend>${interests.map(([id,label])=>`<label><input type="checkbox" value="${id}" ${options.includes(id)?'checked':''}>${label}</label>`).join('')}</fieldset>
+ <div class="buygrid">${fields.map(([name,label,hint])=>`<label>${label}<input name="${name}" maxlength="${name==='notes'?150:55}" value="${safe(enquiry[name]||'')}" placeholder="${hint}"></label>`).join('')}</div>
+ <div class="mail"><a class="textlink" href="mailto:${email}">${email}</a><button type="button" data-copy>${t('复制邮箱','Copy email')}</button></div>
+ <p class="explain">${t('内容只保留在本页，需在邮件应用中确认发送。','Your notes stay on this page. Review and send the draft in your email app.')}</p>
+ <div class="sheet-tools"><a id="write" class="action">${icons.envelope}${t('打开邮件草稿','Open email draft')}</a><button class="action ghost" data-text>${t('复制询价内容','Copy enquiry')}</button></div></div>`);
+ function set(){
+  const selected=all('input:checked',slot);
+  enquiry.options=selected.map(i=>i.value);
+  const items=selected.map(i=>i.parentNode.textContent).join(en?', ':'、');
+  const subject=t('华宓甄选 · 海外茶瓷采购','Huami Selection · International sourcing');
+  const body=[t('华宓甄选，你好！','Hello Huami Selection,'),'',t('我想了解以下产品的海外采购条件。','I would like to discuss sourcing for my market.'),items,''];
+  for(const [id,label] of fields){
+   const val=$('input[name="'+id+'"]',slot).value;
+   enquiry[id]=val;
+   if(val.trim())body.push(label+(en?': ':'　')+val.trim())
+  }
+  const message=body.join('\n');
+  $('#write',slot).href='mailto:'+email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(message);
+  $('[data-text]',slot).onclick=()=>copy([email,subject,'',message].join('\n'))
+ }
+ all('input',slot).forEach(el=>el.addEventListener('input',set));set()
+}
+function duo(){
+ show('duet',`<div class="detail"><div class="portrait"><img src="assets/alps/gift.webp" alt="${t('双人茶礼设计构想','Gift set concept')}"></div><div class="panel">
+ <div class="kicker">${t('Gift concept','礼盒构想')}</div><h2 id="sheet-name">${t('万里同席 · 双人茶礼','Tea for two')}</h2>
+ <p class="lead">${t('一款武夷茶，两只青花杯，一张双语冲泡卡。','One Wuyi tea, two blue-and-white porcelain cups and a bilingual brewing guide.')}</p>
+ <p>${t('把第一杯留给远道而来的客人。冲泡卡用中英文说明怎样分茶，让第一次接触中国茶的朋友也能一起试试。','Offer the first cup to a guest. A guide in English and Chinese would show first-time tea drinkers how to share the same pot.')}</p>
+ <p>${t('图为礼盒构想，尚未开售。欢迎告诉我们送礼场合、目的地和希望收到的日期。','The set is a design concept. We welcome enquiries about occasions, destinations and delivery dates.')}</p>
+ <div class="sheet-tools"><button class="action" data-buy="gift">${t('咨询茶礼','Discuss a gift set')}</button><a href="#tea" class="action ghost">${t('学习分茶','Learn to pour')}</a></div></div></div>`)
+}
+function credits(){
+ const arts=[['Swiss_Alps_%28Unsplash%29.jpg','Vladimir Nordmann','Troistorrents'],['Cave_d%27affinage_%C3%A0_Gruy%C3%A8res.JPG','Velatrix','Gruyères'],['Summer_morning_in_the_Swiss_Alps.jpg','Sternenjaeger','Albula'],['Exploring_beautiful_Switzerland_%28Unsplash%29.jpg','Julia Haupt','Lake Lucerne']];
+ show('credit',`<div class="panel credits"><h2 id="sheet-name">${t('瑞士影像来源','Swiss photography')}</h2>
+ <p>${t('瑞士生活专栏的四张风景及工艺照片来自维基共享资源，均以 CC0 发布。','The four photographs in the Swiss living chapter are available on Wikimedia Commons under CC0.')}</p>
+ ${arts.map(([file,by,title])=>`<a class="proof" href="https://commons.wikimedia.org/wiki/File:${file}" rel="noopener noreferrer" target="_blank">${title} · ${by} ↗</a>`).join('')}
+ <p>${t('湖畔茶杯、礼盒和部分栏目影像为 AI 创作的品牌意象。瑞士生活是甄选灵感，文中地名与机构不代表商品认证或合作关系。','AI imagery includes the lakeside teacup and proposed gift box. Our Swiss references are editorial and imply no product certification or endorsement.')}</p></div>`)
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.buy)buyer(b.dataset.buy);
+ if(b.hasAttribute('data-duet'))duo();
+ if(b.hasAttribute('data-credits'))credits();
+ if(b.hasAttribute('data-life-link')){showPrinciple(b.dataset.lifeLink,true);ask.close();$('#swiss').scrollIntoView()}
+});
+
 function item(id){
  const p=byId(id);
  if(!p)return;
  if(view==='search'||view==='saved')cameFrom=view;
  const back=cameFrom?'<button class="back" data-back>'+ (cameFrom==='search'?t('返回搜索结果','Back to results'):t('返回我的收藏','Back to saved items'))+'</button>':'';
- show('detail',`<div class="detail"><div class="portrait"><img alt="${p.name}" src="${url(p.im)}"></div><div class="panel">${back}<div class="kicker">${p.place}</div><h2 id="sheet-name">${p.name}</h2><p class="lead">${p.lead}</p><p>${p.note}</p><p>${p.look}</p><div class="sheet-tools"><button class="action" data-inquire="${id}">${t('咨询合作','Enquire')}</button><button class="action ghost" data-save="${p.id}">${icons.saved}<span></span></button></div></div></div>`)
+ show('detail',`<div class="detail"><div class="portrait"><img alt="${p.name}" src="${url(p.im)}"></div><div class="panel">${back}<div class="kicker">${p.place}</div><h2 id="sheet-name">${p.name}</h2><p class="lead">${p.lead}</p><p>${p.note}</p><p>${p.look}</p><div class="sheet-tools">${['tea','porcelain'].includes(id)?'<button class="action" data-buy="'+id+'">'+t('海外采购','International sourcing')+'</button>':''}<button class="action" data-inquire="${id}">${t('咨询合作','Enquire')}</button><button class="action ghost" data-save="${p.id}">${icons.saved}<span></span></button></div></div></div>`)
 }
 function rows(items){
  return items.map(p=>`<div class="row"><button data-product="${p.id}"><span class="art-thumb"><img width="76" height="76" alt="" src="${url(p.im)}"></span><span><strong>${p.name}</strong><small>${p.place}</small></span></button><button class="icon" data-save="${p.id}" aria-label="${labelSave(p.id)}">${icons.saved}</button></div>`).join('')
@@ -224,7 +308,12 @@ function results(){
  const matches=list.filter(p=>q.every(s=>[p.name,p.kind,p.keys,p.place,p.lead,p.market].join(' ').toLowerCase().includes(s)));
  const hasJournal=q.some(Boolean)&&q.every(s=>'瑞士 塔威河谷 塔维河谷 古博乐 苦艾酒 黑薄荷 一杯世界 absinthe kübler kubler kuebler blackmint switzerland swiss val-de-travers'.includes(s));
  const journalResult=hasJournal?'<div class="row"><button class="km-found" type="button" data-jura><span><strong>'+t('古博乐苦艾酒','Kübler Absinthe')+'</strong><small>'+t('瑞士 · 一杯世界 · 仅限成年人','Switzerland · A World in a Glass · Adults only')+'</small></span></button></div>':'';
- $('.results',slot).innerHTML=(matches.length||hasJournal)?journalResult+rows(matches):'<p>'+t('没有找到相符的好物，试试“茶”或“丝绸”。','No matches. Try “tea” or “silk”.')+'</p>';update()
+ const text=query.trim().toLowerCase();
+ const fieldMatch=text&&q.every(s=>'瑞士 瑞士生活 瑞士健康 瑞士长寿 安全 健康 长寿 奶酪 瑞士奶酪 格鲁耶尔 阿尔卑斯 switzerland swiss living alps gruyere cheese safety health longevity'.includes(s));
+ const giftMatch=text&&q.every(s=>'中国茶瓷 双人茶礼 万里同席 茶礼盒 送礼 茶叶 瓷器 tea for two set gift export 海外 出海'.includes(s));
+ const story=fieldMatch?'<div class="row"><button data-life-link="'+(/长寿|longev/.test(text)?'years':/健康|health/.test(text)?'balance':'origin')+'"><span><strong>'+t('瑞士生活','Swiss living')+'</strong><small>'+t('安全、健康与长寿','Safety, health and longevity')+'</small></span></button></div>':'';
+ const gift=giftMatch?'<div class="row"><button data-duet><span><strong>'+t('万里同席 · 双人茶礼','Tea for two')+'</strong><small>'+t('礼盒构想','Gift concept')+'</small></span></button></div>':'';
+ $('.results',slot).innerHTML=(matches.length||hasJournal||story||gift)?story+rows(matches)+gift+journalResult:'<p>'+t('没有找到相符的好物，试试“茶”或“丝绸”。','No matches. Try “tea” or “silk”.')+'</p>';update()
 }
 function search(){
  show('search',`<div class="panel"><h2 id="sheet-name">${t('搜索好物','Search the collection')}</h2><input type="search" aria-label="${t('搜索好物','Search by name or origin')}" placeholder="${t('输入名称、产地或材质','Name, origin or material')}" autocomplete="off" value="${safe(query)}"><div class="shelf">${(en?['Tea','Porcelain','Silk','Bordeaux']:['武夷山','青花瓷','香云纱','波尔多']).map(x=>'<button data-key="'+x+'">'+x+'</button>').join('')}</div><div class="results" aria-live="polite"></div></div>`);
@@ -278,9 +367,10 @@ document.addEventListener('click',e=>{
  const opt=b.dataset;
  if(b.hasAttribute('data-lang')){
  const cur=sections.filter(s=>s.getBoundingClientRect().top<innerHeight*.39).at(-1)?.id;
- const a=new URL(b.href);a.searchParams.set('v','jura1231');a.hash=cur||'home';
+ const a=new URL(b.href);a.searchParams.set('v','alps270102');a.hash=cur||'home';
  const box=feature.getBoundingClientRect();if(!feature.hidden&&box.top<innerHeight*.46&&box.bottom>innerHeight*.29)a.hash='kubler';
- if(home.dataset.scene==='moon')a.searchParams.set('scene','moon');
+ a.searchParams.set('scene',home.dataset.scene);
+ a.searchParams.set('life',$('[data-principle][aria-pressed=true]').dataset.principle);
  if($('[data-topic="1"]').getAttribute('aria-pressed')==='true')a.searchParams.set('topic','beef');
  if($('[data-method=pitcher]').getAttribute('aria-pressed')==='true')a.searchParams.set('method','pitcher');
  a.searchParams.set('region',$('[data-market][aria-pressed=true]').dataset.market);b.href=a.href;fold(false);return
